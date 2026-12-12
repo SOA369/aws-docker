@@ -27,3 +27,5 @@ crash.log
 .env
 env
 .env
+*.tfplan
+tftplan
