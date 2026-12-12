@@ -24,3 +24,6 @@ venv/
 crash.log
 *.tfvars
 *.tfvars.json
+.env
+env
+.env
