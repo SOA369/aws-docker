@@ -30,6 +30,15 @@ resource "aws_security_group" "frontend" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
+  # Vote app runs on host port 8080 (result takes port 80 on this host).
+  ingress {
+    description = "Vote app"
+    from_port   = 8080
+    to_port     = 8080
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
   egress {
     from_port   = 0
     to_port     = 0
@@ -93,6 +102,15 @@ resource "aws_security_group" "db" {
     to_port         = 5432
     protocol        = "tcp"
     security_groups = [aws_security_group.backend.id]
+  }
+
+  # The result app (instance A) reads PostgreSQL directly too.
+  ingress {
+    description     = "PostgreSQL from frontend (result app) only"
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [aws_security_group.frontend.id]
   }
 
   egress {

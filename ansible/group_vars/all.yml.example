@@ -1,0 +1,9 @@
+# Copy this file to all.yml (gitignored) and fill in the real values:
+#   cp group_vars/all.yml.example group_vars/all.yml
+#
+# db_password: same password as DB_PASSWORD in your root .env file
+# (postgres POSTGRES_PASSWORD, worker DB_PASSWORD, result PG_PASSWORD).
+db_password: "CHANGE_ME_DB_PASSWORD"
+
+# Voting behavior of the vote app and worker: every-click | one-per-voter
+voting_mode: "every-click"

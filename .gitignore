@@ -29,3 +29,6 @@ env
 .env
 *.tfplan
 tftplan
+
+# Ansible: real secrets stay out of git (commit the .example instead)
+ansible/group_vars/all.yml

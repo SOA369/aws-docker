@@ -66,9 +66,9 @@ flowchart TB
 
 | Security group | Inbound rules |
 |---|---|
-| `frontend-sg` | 22 from **my IP** · 80 & 443 from **anywhere** |
+| `frontend-sg` | 22 from **my IP** · 80 (result), 443 & 8080 (vote) from **anywhere** |
 | `backend-sg` | 22 from **frontend-sg only** · 6379 from **frontend-sg only** |
-| `db-sg` | 22 from **frontend-sg only** · 5432 from **backend-sg only** |
+| `db-sg` | 22 from **frontend-sg only** · 5432 from **backend-sg (worker)** and **frontend-sg (result)** |
 
 > ℹ️ Instances B and C live in the private subnet and have an internet route
 > (so they can `docker pull` images), but their security groups make them
@@ -89,7 +89,7 @@ sequenceDiagram
     U->>V: click "Vote A" / "Vote B"
     V->>R: push vote (REDIS_HOST = B private IP)
     W->>R: read votes
-    W->>P: insert votes (POSTGRES_HOST = C private IP)
+    W->>P: insert votes (DB_HOST = C private IP)
     RES->>P: read results (live update)
     U->>RES: see results (http://InstanceA-ip)
 ```
@@ -99,9 +99,9 @@ sequenceDiagram
 | Container | Variable | Points to |
 |---|---|---|
 | vote | `REDIS_HOST` | Instance B **private IP** |
-| worker | `REDIS_HOST` | Instance B (localhost works too — same host) |
-| worker | `POSTGRES_HOST` | Instance C **private IP** |
-| result | `POSTGRES_HOST` | Instance C **private IP** |
+| worker | `REDIS_HOST` | Instance B **private IP** (via published port) |
+| worker | `DB_HOST` | Instance C **private IP** |
+| result | `PG_HOST` | Instance C **private IP** |
 
 ### 2.3 Remote state & locking (already live ✅)
 
@@ -125,8 +125,8 @@ flowchart LR
 | 2.1 | Main Terraform: VPC, subnets, IGW, 3 SGs, 3 EC2 instances | 🟡 **Files written & validated — not applied yet** |
 | 2.2 | `terraform apply` → 3 instances running | ⬜ To do |
 | 3.1 | `~/.ssh/config` with `ProxyJump` through the frontend | ⬜ To do |
-| 3.2 | Ansible: install Docker on all 3 instances | ⬜ To do |
-| 3.3 | Ansible: deploy containers with correct `*_HOST` env vars | ⬜ To do |
+| 3.2 | Ansible: install Docker on all 3 instances | ✅ Playbook written — `ansible/install-docker.yml` |
+| 3.3 | Ansible: deploy containers with correct `*_HOST` env vars | ✅ Playbook written — `ansible/deploy.yml` |
 | 3.4 | Verify: app reachable at `http://<InstanceA-ip>`, votes stored in Postgres | ⬜ To do |
 | 4 | Commit & push every change to GitHub | 🟡 Mostly done — **1 local commit not pushed yet** |
 | 5 | Final submission: repo + demo | ⬜ To do |
@@ -190,16 +190,25 @@ terraform output          # gives the 3 IPs + ssh_config template
 **3. SSH access (bastion chain)** — use the template printed by
 `terraform output`. Test each host: `ssh frontend-instance-1 "hostname"`.
 
-**4–7. Ansible** (folder `ansible/` is still empty — next coding task):
-- `inventory.ini` — the 3 hosts, grouped by role.
-- `install-docker.yml` — install Docker + Docker Compose plugin.
-- `deploy.yml` — run containers with the right environment:
-  - **Instance B:** `redis` + `worker` (`POSTGRES_HOST=<C private IP>`)
-  - **Instance C:** `postgres`
-  - **Instance A:** `vote` (`REDIS_HOST=<B private IP>`) + `result` (`POSTGRES_HOST=<C private IP>`, port 80)
+**4–7. Ansible** (playbooks are written — fill in the inventory, then run):
+```bash
+cd ansible
+# 1. inventory.ini: replace every CHANGE_ME with values from `terraform output`
+# 2. secrets: cp group_vars/all.yml.example group_vars/all.yml
+#    and set db_password (same as DB_PASSWORD in your root .env)
+ansible-playbook install-docker.yml   # Docker + compose plugin on all 3 hosts
+ansible-playbook deploy.yml           # containers, tier by tier (C → B → A)
+```
+- **Instance C:** `postgres:18-alpine` (published on 5432, named volume `pg-data`)
+- **Instance B:** `redis:alpine` (6379, `--protected-mode no` since vote connects remotely)
+  + `worker` (`REDIS_HOST=<B ip>`, `DB_HOST=<C ip>`)
+- **Instance A:** `vote` (`REDIS_HOST=<B ip>`, host port **8080**)
+  + `result` (`PG_HOST=<C ip>`, host port **80**)
+- Playbooks are idempotent: containers are only created if they don't exist yet.
 
 **8. Verification**
-- Open `http://<InstanceA-public-ip>` → vote → check the result page updates.
+- Vote: `http://<InstanceA-public-ip>:8080` · Results: `http://<InstanceA-public-ip>`
+  → vote → check the result page updates.
 - `docker logs <container>` on each instance.
 - `docker exec -it <container> env` → confirm host variables.
 - `telnet <B private IP> 6379` / `telnet <C private IP> 5432` from the right tier.
@@ -218,7 +227,13 @@ example-voting-app/
 ├── vote/                     # Python Flask voting app (+ Dockerfile)
 ├── result/                   # Node.js results app (+ Dockerfile)
 ├── worker/                   # .NET worker (+ Dockerfile)
-├── ansible/                  # ⬜ EMPTY — inventory + playbooks (next task)
+├── ansible/
+│   ├── ansible.cfg              # points at inventory.ini
+│   ├── inventory.ini            # 3 hosts by role — fill IPs from terraform output
+│   ├── group_vars/
+│   │   └── all.yml.example      # copy to all.yml (gitignored) + set db_password
+│   ├── install-docker.yml       # Docker + compose plugin on all hosts
+│   └── deploy.yml               # postgres→C · redis+worker→B · vote+result→A
 ├── terraform/
 │   ├── backend/main.tf       # ✅ S3 state bucket + DynamoDB lock (applied)
 │   ├── main.tf               # provider + S3 backend config

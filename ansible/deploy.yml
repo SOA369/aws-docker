@@ -1,0 +1,135 @@
+---
+# Deploy the voting app containers, one tier per play (order matters:
+# db first, then backend, then frontend).
+# Prereq: ansible-playbook install-docker.yml  (Docker on all hosts)
+# Secret: group_vars/all.yml must define db_password (see all.yml.example).
+- name: Database tier (instance C) - PostgreSQL
+  hosts: db
+  become: true
+  tasks:
+    - name: Check if postgres container already exists
+      ansible.builtin.shell: docker inspect postgres >/dev/null 2>&1
+      register: postgres_exists
+      changed_when: false
+      failed_when: false
+
+    - name: Run PostgreSQL container
+      ansible.builtin.command: >
+        docker run -d
+        --name postgres
+        --restart unless-stopped
+        -e POSTGRES_USER=postgres
+        -e POSTGRES_PASSWORD={{ db_password }}
+        -v pg-data:/var/lib/postgresql
+        -p 5432:5432
+        postgres:18-alpine
+      when: postgres_exists.rc != 0
+
+- name: Backend tier (instance B) - Redis + Worker
+  hosts: backend
+  become: true
+  tasks:
+    - name: Check if redis container already exists
+      ansible.builtin.shell: docker inspect redis >/dev/null 2>&1
+      register: redis_exists
+      changed_when: false
+      failed_when: false
+
+    # --protected-mode no: vote (instance A) connects from outside the
+    # container; access is restricted by backend-sg (6379 from frontend only).
+    - name: Run Redis container
+      ansible.builtin.command: >
+        docker run -d
+        --name redis
+        --restart unless-stopped
+        -p 6379:6379
+        redis:alpine
+        redis-server --protected-mode no
+      when: redis_exists.rc != 0
+
+    - name: Check if worker container already exists
+      ansible.builtin.shell: docker inspect worker >/dev/null 2>&1
+      register: worker_exists
+      changed_when: false
+      failed_when: false
+
+    - name: Run Worker container
+      ansible.builtin.command: >
+        docker run -d
+        --name worker
+        --restart unless-stopped
+        -e REDIS_HOST={{ backend_private_ip }}
+        -e REDIS_PORT=6379
+        -e DB_HOST={{ db_private_ip }}
+        -e DB_USERNAME=postgres
+        -e DB_NAME=postgres
+        -e DB_PASSWORD={{ db_password }}
+        -e VOTING_MODE={{ voting_mode }}
+        soa369/worker:latest
+      when: worker_exists.rc != 0
+
+- name: Frontend tier (instance A) - Vote + Result
+  hosts: frontend
+  become: true
+  tasks:
+    - name: Check if vote container already exists
+      ansible.builtin.shell: docker inspect vote >/dev/null 2>&1
+      register: vote_exists
+      changed_when: false
+      failed_when: false
+
+    - name: Run Vote container (host port 8080)
+      ansible.builtin.command: >
+        docker run -d
+        --name vote
+        --restart unless-stopped
+        -e REDIS_HOST={{ backend_private_ip }}
+        -e REDIS_PORT=6379
+        -e VOTING_MODE={{ voting_mode }}
+        -p 8080:80
+        soa369/vote:latest
+      when: vote_exists.rc != 0
+
+    - name: Check if result container already exists
+      ansible.builtin.shell: docker inspect result >/dev/null 2>&1
+      register: result_exists
+      changed_when: false
+      failed_when: false
+
+    - name: Run Result container (host port 80)
+      ansible.builtin.command: >
+        docker run -d
+        --name result
+        --restart unless-stopped
+        -e PG_HOST={{ db_private_ip }}
+        -e PG_PORT=5432
+        -e PG_USER=postgres
+        -e PG_DATABASE=postgres
+        -e PG_PASSWORD={{ db_password }}
+        -p 80:80
+        soa369/result:latest
+      when: result_exists.rc != 0
+
+    - name: Smoke test - vote app answers on :8080
+      ansible.builtin.uri:
+        url: http://localhost:8080/
+        status_code: 200
+      register: vote_http
+      retries: 5
+      delay: 3
+      until: vote_http.status == 200
+
+    - name: Smoke test - result app answers on :80
+      ansible.builtin.uri:
+        url: http://localhost:80/
+        status_code: 200
+      register: result_http
+      retries: 5
+      delay: 3
+      until: result_http.status == 200
+
+    - name: Report the public URLs
+      ansible.builtin.debug:
+        msg:
+          - "Vote:   http://{{ ansible_host }}:8080"
+          - "Result: http://{{ ansible_host }}"
