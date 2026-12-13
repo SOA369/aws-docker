@@ -17,7 +17,7 @@
 | Project | Example Voting App (vote / result / worker / redis / postgres) |
 | Goal | Run the app across **3 EC2 instances** (A=frontend, B=backend, C=db) provisioned by Terraform, deployed by Ansible |
 | Repo | `https://github.com/soa369/aws-docker` (public) |
-| Remote | SSH: `git@github.com:soa369/aws-docker.git` |
+| Remote | SSH: `git@github.com:SOA369/aws-docker.git` |
 | Branch / HEAD | `main` @ `232e5d0` — in sync with `origin/main`, working tree clean |
 | AWS region | `eu-central-1` |
 | Terraform backend | S3 bucket (versioned) + DynamoDB lock table — **already created & applied** (see `terraform/main.tf`) |
