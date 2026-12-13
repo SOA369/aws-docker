@@ -3,7 +3,8 @@
 > **Project:** Example Voting App (Vote / Result / Worker + Redis / PostgreSQL)
 > **Stack:** Docker · Terraform · Ansible · AWS (EC2, VPC, S3, DynamoDB)
 > **GitHub:** `aws-docker` repository · **Region:** `eu-central-1`
-> **Last updated:** 12/12/2026
+> **Last updated:** 12/13/2026
+> **➡️ Live project state & how to continue in future sessions:** see [`PROJECT_STATE.md`](PROJECT_STATE.md)
 
 ---
 
@@ -128,7 +129,7 @@ flowchart LR
 | 3.2 | Ansible: install Docker on all 3 instances | ✅ Playbook written — `ansible/install-docker.yml` |
 | 3.3 | Ansible: deploy containers with correct `*_HOST` env vars | ✅ Playbook written — `ansible/deploy.yml` |
 | 3.4 | Verify: app reachable at `http://<InstanceA-ip>`, votes stored in Postgres | ⬜ To do |
-| 4 | Commit & push every change to GitHub | 🟡 Mostly done — **1 local commit not pushed yet** |
+| 4 | Commit & push every change to GitHub | ✅ **Done** — all commits on `origin/main` (SSH remote via `~/.ssh/agent/soa369`) |
 | 5 | Final submission: repo + demo | ⬜ To do |
 
 ---
@@ -222,6 +223,7 @@ Terraform plan output → subnet/EC2 layout → Ansible playbooks → live app U
 
 ```
 example-voting-app/
+├── PROJECT_STATE.md           # 📌 live status + next steps (read this first each session!)
 ├── docker-compose.yml        # local run with published images
 ├── healthchecks/             # redis.sh, postgres.sh
 ├── vote/                     # Python Flask voting app (+ Dockerfile)
