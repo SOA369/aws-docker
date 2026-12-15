@@ -18,12 +18,12 @@
 | Goal | Run the app across **3 EC2 instances** (A=frontend, B=backend, C=db) provisioned by Terraform, deployed by Ansible |
 | Repo | `https://github.com/soa369/aws-docker` (public) |
 | Remote | SSH: `git@github.com:SOA369/aws-docker.git` |
-| Branch / HEAD | `main` @ `232e5d0` — in sync with `origin/main`, working tree clean |
+| Branch / HEAD | `main` — pending commit for worker Dockerfile fix + this doc update |
 | AWS region | `eu-central-1` |
 | Terraform backend | S3 bucket (versioned) + DynamoDB lock table — **already created & applied** (see `terraform/main.tf`) |
 | Terraform infra | Files written & `terraform validate` passes — **NOT applied yet** (needs user's AWS creds + `key_name` var) |
 | Ansible | Complete: `ansible/{ansible.cfg,inventory.ini,install-docker.yml,deploy.yml,group_vars/}` — inventory still has `CHANGE_ME` placeholders |
-| Last updated | 12/13/2026 |
+| Last updated | 12/15/2026 |
 
 ## 2. Environment facts (this machine)
 
@@ -49,6 +49,7 @@
 |---|---|
 | (earlier) | App dockerized locally, images published, repo created & pushed; Terraform backend (S3+DynamoDB) created & applied; main infra files written; 2 local commits pending |
 | 12/13 | Built the whole `ansible/` layer (cfg, inventory, group_vars example, install-docker.yml, deploy.yml); fixed 2 SG gaps in `terraform/security-groups.tf`; `.gitignore` covers `ansible/group_vars/all.yml`; updated `PROJECT_DOCUMENTATION.md`; validated (`terraform validate` ✅, `ansible --syntax-check` ✅) |
+| | 12/15 | Fixed accidentally corrupted Dockerfiles (WORKDIR had been replaced with the host path `/mnt/1246/example-voting-app/app`; vote EXPOSE and result PORT/EXPOSE drifted to 81) — restored to `/usr/local/app` + port 80; removed stray empty `app/` dir; added `libgssapi-krb5-2` to worker runtime image; rebuilt all 3 images, recreated compose stack, verified end-to-end (vote → redis → worker → postgres), re-pushed `soa369/{vote,result,worker}:latest` to Docker Hub |
 | 12/13 | Git remote switched HTTPS→SSH; new key `soa369` registered on GitHub; **all commits pushed**, `main` == `origin/main` @ `232e5d0` |
 
 ## 5. ▶️ NEXT STEPS (in order — start here next session)
@@ -71,6 +72,7 @@
 - Terraform state lives in S3/DynamoDB — never run `terraform init` from scratch without the backend config in `main.tf`.
 - `.env` (root) contains `DB_PASSWORD` etc. — keep it out of git; `ansible/group_vars/all.yml` must be created from the `.example` and is gitignored.
 - Playbook idempotency = containers are only created when missing; to redeploy with new config, `docker rm -f <name>` on the host first.
+- Local machine: host port **80 is occupied by Apache2** (`apache2.service`) — anything binding host port 80 locally will fail (compose uses 8080/8081, so no conflict; only relevant if you map result to 80 locally).
 
 ## 7. Working conventions
 
