@@ -32,5 +32,3 @@ tftplan
 
 # Ansible: real secrets stay out of git (commit the .example instead)
 ansible/group_vars/all.yml
-PROJECT_STATE.md
-PROJECT_DOCUMENTATION.md
