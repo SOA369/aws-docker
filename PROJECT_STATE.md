@@ -65,8 +65,8 @@ containers → voting & live results confirmed end-to-end → `terraform destroy
 2. **Zero-cost cleanup:** `terraform destroy` does NOT delete the backend S3 bucket
    (`voting-app-tfstate-sameh-compose-project`) or DynamoDB lock table — empty/delete
    them manually if you want $0.
-3. **Docs:** these two files live in `recovered/` and were verified **free of credential
-   values** on 12/16 — safe to commit back if desired.
+3. **Docs:** these two files live back in the repo root and were verified
+   **free of credential values** on 12/16 — safe to keep committed.
 
 ## 6. Known gotchas
 
