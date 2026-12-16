@@ -19,4 +19,13 @@ terraform {
 
 provider "aws" {
   region = var.aws_region
+
+  # Every resource Terraform creates automatically gets this tag —
+  # one filter in the AWS console shows the whole project.
+  default_tags {
+    tags = {
+      Project   = var.project_name
+      ManagedBy = "terraform"
+    }
+  }
 }

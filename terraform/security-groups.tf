@@ -46,7 +46,7 @@ resource "aws_security_group" "frontend" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  tags = { Name = "frontend-sg" }
+  tags = { Name = "${var.project_name}-frontend-sg" }
 }
 
 # Instance B tier: Redis/Worker — SSH from frontend only, Redis (6379) from
@@ -79,7 +79,7 @@ resource "aws_security_group" "backend" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  tags = { Name = "backend-sg" }
+  tags = { Name = "${var.project_name}-backend-sg" }
 }
 
 # Instance C tier: PostgreSQL — SSH from frontend only, 5432 from backend (worker) only.
@@ -120,5 +120,5 @@ resource "aws_security_group" "db" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  tags = { Name = "db-sg" }
+  tags = { Name = "${var.project_name}-db-sg" }
 }

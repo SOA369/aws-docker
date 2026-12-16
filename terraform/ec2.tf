@@ -5,7 +5,7 @@ data "aws_ami" "ubuntu" {
 
   filter {
     name   = "name"
-    values = ["ubuntu-minimal-24.04-amd64-server-*"]
+    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
   }
 
   filter {
@@ -23,7 +23,7 @@ resource "aws_instance" "frontend" {
   key_name                    = var.key_name
   associate_public_ip_address = true
 
-  tags = { Name = "instance-A-frontend" }
+  tags = { Name = "${var.project_name}-instance-A-frontend" }
 }
 
 # ---------- Instance B: backend (Redis + Worker), private subnet ----------
@@ -38,7 +38,7 @@ resource "aws_instance" "backend" {
   key_name                    = var.key_name
   associate_public_ip_address = true
 
-  tags = { Name = "instance-B-backend" }
+  tags = { Name = "${var.project_name}-instance-B-backend" }
 }
 
 # ---------- Instance C: database (PostgreSQL), private subnet ----------
@@ -52,5 +52,5 @@ resource "aws_instance" "db" {
   key_name                    = var.key_name
   associate_public_ip_address = true
 
-  tags = { Name = "instance-C-db" }
+  tags = { Name = "${var.project_name}-instance-C-db" }
 }

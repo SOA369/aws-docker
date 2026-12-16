@@ -1,3 +1,9 @@
+variable "project_name" {
+  description = "Project prefix applied to every resource Name tag (and as a Project default tag), so all resources are easy to find in the AWS console"
+  type        = string
+  default     = "sameh-voting-app"
+}
+
 variable "aws_region" {
   description = "AWS region for all resources"
   type        = string

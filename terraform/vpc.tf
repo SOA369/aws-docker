@@ -3,13 +3,13 @@ resource "aws_vpc" "main" {
   cidr_block           = "10.0.0.0/16"
   enable_dns_support   = true
   enable_dns_hostnames = true
-  tags = { Name = "voting-app-vpc" }
+  tags = { Name = "${var.project_name}-vpc" }
 }
 
 # ---------- Internet Gateway ----------
 resource "aws_internet_gateway" "igw" {
   vpc_id = aws_vpc.main.id
-  tags   = { Name = "voting-app-igw" }
+  tags   = { Name = "${var.project_name}-igw" }
 }
 
 # ---------- Subnets ----------
@@ -19,7 +19,7 @@ resource "aws_subnet" "public" {
   cidr_block              = "10.0.1.0/24"
   availability_zone       = "${var.aws_region}a"
   map_public_ip_on_launch = true
-  tags                    = { Name = "public-subnet" }
+  tags                    = { Name = "${var.project_name}-public-subnet" }
 }
 
 # Private subnet: Instances B (Redis + Worker) and C (PostgreSQL).
@@ -30,7 +30,7 @@ resource "aws_subnet" "private" {
   vpc_id            = aws_vpc.main.id
   cidr_block        = "10.0.2.0/24"
   availability_zone = "${var.aws_region}a"
-  tags              = { Name = "private-subnet" }
+  tags              = { Name = "${var.project_name}-private-subnet" }
 }
 
 # ---------- Routing ----------
@@ -41,7 +41,7 @@ resource "aws_route_table" "public" {
     cidr_block = "0.0.0.0/0"
     gateway_id = aws_internet_gateway.igw.id
   }
-  tags = { Name = "public-rt" }
+  tags = { Name = "${var.project_name}-public-rt" }
 }
 
 resource "aws_route_table_association" "public" {
@@ -60,7 +60,7 @@ resource "aws_route_table" "private" {
     cidr_block = "0.0.0.0/0"
     gateway_id = aws_internet_gateway.igw.id
   }
-  tags = { Name = "private-rt" }
+  tags = { Name = "${var.project_name}-private-rt" }
 }
 
 resource "aws_route_table_association" "private" {
