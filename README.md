@@ -1,157 +1,137 @@
-<!-- © 2024 | Ironhack -->
-
----
-
 # Multi-Stack Voting Application
 
-**Welcome to your DevOps practice project!** This repository hosts a multi-stack voting application composed of several services, each implemented in a different language and technology stack. The goal is to help you gain experience with containerization, orchestration, and running a distributed set of services—both individually and as part of a unified system.
+This repository hosts a multi-stack voting application composed of several
+services, each implemented in a different language. It is a practice project
+for containerization, orchestration, and running a distributed set of services,
+both individually and as part of a unified system.
 
-This application, while simple, uses multiple components commonly found in modern distributed architectures, giving you hands-on practice in connecting services, handling containers, and working with basic infrastructure automation.
+## Application overview
 
-## Application Overview
+- **Vote (Python)**: a Flask web application where users vote between two options
+- **Redis**: an in-memory queue that collects incoming votes
+- **Worker (.NET)**: consumes votes from Redis and persists them to the database
+- **Postgres**: stores votes for long-term persistence
+- **Result (Node.js)**: a web application that displays the vote counts in real time
 
-The voting application includes:
+The setup is intentionally diverse rather than production-ready. It is meant to
+provide hands-on experience with multiple runtimes (Python, Node.js, .NET),
+stateful services (Redis, Postgres), Docker, and Docker Compose.
 
-- **Vote (Python)**: A Python Flask-based web application where users can vote between two options.
-- **Redis (in-memory queue)**: Collects incoming votes and temporarily stores them.
-- **Worker (.NET)**: A .NET 10-based service that consumes votes from Redis and persists them into a database.
-- **Postgres (Database)**: Stores votes for long-term persistence.
-- **Result (Node.js)**: A Node.js/Express web application that displays the vote counts in real time.
+## Running each component locally (without Docker)
 
-### Why This Setup?
+### Vote (Python)
 
-The goal is to introduce you to a variety of languages, tools, and frameworks in one place. This is **not** a perfect production design. Instead, it’s intentionally diverse to help you:
+Requires Python 3.15 (the version used by the Docker image).
 
-- Work with multiple runtimes and languages (Python, Node.js, .NET).
-- Interact with services like Redis and Postgres.
-- Containerize applications using Docker.
-- Use Docker Compose to orchestrate and manage multiple services together.
+```bash
+cd vote
+pip install -r requirements.txt
+PORT=8000 python app.py
+```
 
-By dealing with this “messy” environment, you’ll build real-world problem-solving skills. After this project, you should feel more confident tackling more complex deployments and troubleshooting issues in containerized, multi-service setups.
+The vote interface is then available at http://localhost:8000. The app listens
+on port 80 unless `PORT` is set; on Linux, ports below 1024 normally require
+root.
 
----
+### Redis
 
-## How to Run Each Component
+Install Redis (https://redis.io/docs/getting-started/) and start it:
 
-### Running the Vote Service (Python) Locally (No Docker)
+```bash
+redis-server
+```
 
-1. Ensure you have Python 3.15 installed (the version the Docker image uses).
-2. Navigate to the `vote` directory:
-   ```bash
-   cd vote
-   pip install -r requirements.txt
-   PORT=8000 python app.py
-   ```
-   Access the vote interface at [http://localhost:8000](http://localhost:8000). The app listens on port 80 unless `PORT` is set, and on Linux ports below 1024 normally need root.
+Redis will be available at `localhost:6379`.
 
-### Running Redis Locally (No Docker)
+### Worker (.NET)
 
-1. Install Redis on your system ([https://redis.io/docs/getting-started/](https://redis.io/docs/getting-started/)).
-2. Start Redis:
-   ```bash
-   redis-server
-   ```
-   Redis will be available at `localhost:6379`.
+Requires the .NET 10 SDK (the version used by the Docker image).
 
-### Running the Worker (C#/.NET) Locally (No Docker)
+```bash
+cd worker
+dotnet restore
+dotnet run
+```
 
-1. Ensure the .NET 10 SDK is installed (the version the Docker image uses).
-2. Navigate to `worker`:
-   ```bash
-   cd worker
-   dotnet restore
-   dotnet run
-   ```
-   The worker will attempt to connect to Redis and Postgres when available.
+The worker connects to Redis and Postgres when they are available.
 
-### Running Postgres Locally (No Docker)
+### Postgres
 
-1. Install Postgres from [https://www.postgresql.org/download/](https://www.postgresql.org/download/).
-2. Start Postgres, note the username and password (default `postgres`/`postgres`):
-   ```bash
-   # On many systems, Postgres runs as a service once installed.
-   ```
-   Postgres will be available at `localhost:5432`.
+Install Postgres (https://www.postgresql.org/download/) and start it. On most
+systems it runs as a service once installed. It listens on `localhost:5432`
+with the default credentials `postgres`/`postgres`.
 
-### Running the Result Service (Node.js) Locally (No Docker)
+### Result (Node.js)
 
-1. Ensure Node.js 26 is installed (the version the Docker image uses).
-2. Navigate to `result`:
-   ```bash
-   cd result
-   npm install
-   node server.js
-   ```
-   Access the results interface at [http://localhost:4000](http://localhost:4000).
+Requires Node.js 26 (the version used by the Docker image).
 
-**Note:** To get the entire system working end-to-end (i.e., votes flowing through Redis, processed by the worker, stored in Postgres, and displayed by the result app), you’ll need to ensure each component is running and that connection strings or environment variables point to the correct services.
+```bash
+cd result
+npm install
+node server.js
+```
 
----
+The results interface is then available at http://localhost:4000.
 
-## Running the Entire Stack in Docker
+Note that to get the full system working end-to-end, each component must be
+running and the connection settings (environment variables) must point to the
+correct services.
 
-### Building and Running Individual Services
+## Running the entire stack in Docker
 
-You can build each service with Docker and run them individually:
+### Individual services
 
-- **Vote (Python)**:
-  ```bash
-  docker build -t myorg/vote:latest ./vote
-  docker run --name vote -p 8080:80 myorg/vote:latest
-  ```
-  Visit [http://localhost:8080](http://localhost:8080).
+Build and run each service separately if needed:
 
-- **Redis** (official image, no build needed):
-  ```bash
-  docker run --name redis -p 6379:6379 redis:alpine
-  ```
+```bash
+docker build -t myorg/vote:latest ./vote
+docker run --name vote -p 8080:80 myorg/vote:latest    # http://localhost:8080
 
-- **Worker (.NET)**:
-  ```bash
-  docker build -t myorg/worker:latest ./worker
-  docker run --name worker myorg/worker:latest
-  ```
-  
-- **Postgres**:
-  ```bash
-  docker run --name db -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:18-alpine
-  ```
+docker run --name redis -p 6379:6379 redis:alpine
 
-- **Result (Node.js)**:
-  ```bash
-  docker build -t myorg/result:latest ./result
-  docker run --name result -p 8081:80 myorg/result:latest
-  ```
-  Visit [http://localhost:8081](http://localhost:8081).
+docker build -t myorg/worker:latest ./worker
+docker run --name worker myorg/worker:latest
 
-### Using Docker Compose
+docker run --name db -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:18-alpine
 
-Before the first start, create a file named `.env` next to `docker-compose.yml` with one line, `DB_PASSWORD=` followed by a password of your choice (letters and digits only). Save it as plain text with exactly that name. Do not commit this file. Compose will not start without it, and to change the password later run `docker compose down -v` first.
+docker build -t myorg/result:latest ./result
+docker run --name result -p 8081:80 myorg/result:latest  # http://localhost:8081
+```
 
-The easiest way to run the entire stack is via Docker Compose. From the project root directory:
+### Docker Compose
+
+Create a `.env` file next to `docker-compose.yml` containing one line,
+`DB_PASSWORD=`, followed by a password of your choice (letters and digits
+only). Compose will not start without it. Do not commit the file. To change the
+password later, run `docker compose down -v` first.
+
+From the project root:
 
 ```bash
 docker compose up
 ```
 
-This will:
+This pulls the prebuilt `soa369/vote`, `soa369/result` and `soa369/worker`
+images and runs them, together with Redis and Postgres from their official
+images. Networks, volumes and environment variables are set up so all services
+can communicate. To run your own code instead, uncomment the `build:` lines in
+`docker-compose.yml`, indent them to line up with `image:`, and start with
+`docker compose up --build`.
 
-- Pull the prebuilt `pokfinner/vote`, `pokfinner/result` and `pokfinner/worker` images and run them. To run your own code instead, uncomment the `build:` lines in `docker-compose.yml`, indent them to line up with `image:`, and start with `docker compose up --build`.
-- Run Redis and Postgres from their official images.
-- Set up networks, volumes, and environment variables so all services can communicate.
+Vote at http://localhost:8080 and view results at http://localhost:8081.
 
-Visit [http://localhost:8080](http://localhost:8080) to vote and [http://localhost:8081](http://localhost:8081) to see results.
+## Platform notes (arm64 vs amd64)
 
----
-
-## Notes on Platforms (arm64 vs amd64)
-
-If you’re on an arm64 machine (e.g., Apple Silicon M1/M2) and encounter issues with images or dependencies that assume amd64, you can use Docker `buildx`:
+On arm64 machines (e.g. Apple Silicon), images or dependencies that assume
+amd64 may cause issues. You can build for a specific platform with buildx:
 
 ```bash
 docker buildx build --platform linux/amd64 -t myorg/worker:latest ./worker
 ```
 
-This ensures the image is built for the desired platform.
+## Deployment on AWS
 
----
+This project was also deployed across three EC2 instances (frontend, backend,
+database) using Terraform and Ansible. See `PROJECT_DOCUMENTATION.md` for the
+architecture and rebuild instructions, and `PROJECT_STATE.md` for the current
+project status.
